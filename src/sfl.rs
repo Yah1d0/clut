@@ -1,6 +1,8 @@
-use std::{fs::{DirEntry, FileType, Permissions}, path::Path};
 use jiff::{Timestamp, Zoned, tz::TimeZone};
-use anyhow::Ok;
+use std::{
+    fs::{DirEntry, FileType, Permissions},
+    path::Path,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryType {
@@ -11,7 +13,7 @@ pub enum EntryType {
     SymlinkFile,
     Fifo,
     Socket,
-    Unknown
+    Unknown,
 }
 
 #[derive(Debug)]
@@ -23,10 +25,10 @@ pub struct EntryInfo {
     pub create_time: Zoned,
     pub access_time: Zoned,
     pub modify_time: Zoned,
-    pub permissions: Permissions
+    pub permissions: Permissions,
 }
 
-pub fn show_files(path: &Path, show_hidden: bool) -> Result<Vec<EntryInfo>, SflError> {
+pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
     let user_timezone = TimeZone::system();
     let entries = std::fs::read_dir(path)?;
     let mut entries_data = Vec::new();
@@ -34,7 +36,11 @@ pub fn show_files(path: &Path, show_hidden: bool) -> Result<Vec<EntryInfo>, SflE
         let entry = entry?;
         let metadata = entry.metadata()?;
         let entry_data = EntryInfo {
-            file_name: entry.file_name().to_str()?.to_string(),
+            file_name: entry
+                .file_name()
+                .to_str()
+                .ok_or(anyhow::anyhow!("Invalid file name"))?
+                .to_string(),
             entry_type: entry_type(entry.file_type()?),
             is_hidden: entry
                 .file_name()
@@ -42,19 +48,10 @@ pub fn show_files(path: &Path, show_hidden: bool) -> Result<Vec<EntryInfo>, SflE
                 .map(|s| s.starts_with("."))
                 .unwrap_or(false),
             file_size: metadata.len(),
-            create_time: {
-                let timestamp = Timestamp::try_from(metadata.created()?)?;
-                Ok(timestamp.to_zoned(user_timezone))?
-            },
-            access_time: {
-                let timestamp = Timestamp::try_from(metadata.accessed()?)?;
-                Ok(timestamp.to_zoned(user_timezone))?
-            },
-            modify_time: {
-                let timestamp = Timestamp::try_from(metadata.modified()?)?;
-                Ok(timestamp.to_zoned(user_timezone))?
-            },
-            permissions: metadata.permissions()
+            create_time: Timestamp::try_from(metadata.created()?)?.to_zoned(user_timezone.clone()),
+            access_time: Timestamp::try_from(metadata.accessed()?)?.to_zoned(user_timezone.clone()),
+            modify_time: Timestamp::try_from(metadata.modified()?)?.to_zoned(user_timezone.clone()),
+            permissions: metadata.permissions(),
         };
         entries_data.push(entry_data);
     }
@@ -87,7 +84,7 @@ fn entry_type(file_type: FileType) -> EntryType {
         ft if ft.is_symlink() => EntryType::Symlink,
         ft if ft.is_fifo() => EntryType::Fifo,
         ft if ft.is_socket() => EntryType::Socket,
-        _ => EntryType::Unknown
+        _ => EntryType::Unknown,
     }
 }
 
@@ -99,10 +96,6 @@ fn entry_type(file_type: FileType) -> EntryType {
         ft if ft.is_dir() => EntryType::Directory,
         ft if ft.is_symlink_file() => EntryType::SymlinkFile,
         ft if ft.is_symlink_dir() => EntryType::SymlinkDir,
-        _ => EntryType::Unknown
+        _ => EntryType::Unknown,
     }
-}
-
-pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
-    
 }
