@@ -4,3 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# CLI development tool
+clap = { version = "4", features = ["derive"]}
+# Error handling tool
+anyhow = "1"
+# CLI color tool
+owo-colors = "4"
+# Datetime tool
+jiff = "0.2" 

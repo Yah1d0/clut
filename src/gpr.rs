@@ -1,4 +1,4 @@
-pub fn get_part(input: &str, diapason: &str, exclude: bool) {
+pub fn get_part(input: &str, diapason: &str, exclude: bool) -> Vec<String> {
     let tokens: Vec<&str> = input.lines().collect();
     let end_idx = tokens.len();
     let is_inclusive = diapason.contains("..=") || diapason.chars().last() == Some('i');
@@ -34,5 +34,5 @@ pub fn get_part(input: &str, diapason: &str, exclude: bool) {
     } else {
         res = tokens[borders.0..borders.1].to_owned();
     }
-    res.iter().for_each(|&l| println!("{}", l));
+    res.into_iter().map(|s| String::from(s)).collect()
 }
