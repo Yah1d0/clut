@@ -53,8 +53,11 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
             modify_time: Timestamp::try_from(metadata.modified()?)?.to_zoned(user_timezone.clone()),
             permissions: metadata.permissions(),
         };
-        entries_data.push(entry_data);
+        if !is_hidden(&entry) || is_hidden(&entry) && show_hidden {
+            entries_data.push(entry_data);
+        }
     }
+    entries_data.sort_by(|a, b| a.file_name.cmp(&b.file_name));
     Ok(entries_data)
 }
 
