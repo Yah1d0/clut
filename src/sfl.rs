@@ -22,9 +22,9 @@ pub struct EntryInfo {
     pub entry_type: EntryType,
     pub is_hidden: bool,
     pub file_size: u64,
-    pub create_time: Zoned,
-    pub access_time: Zoned,
-    pub modify_time: Zoned,
+    pub create_time: Option<Zoned>,
+    pub access_time: Option<Zoned>,
+    pub modify_time: Option<Zoned>,
     pub permissions: Permissions,
 }
 
@@ -42,18 +42,20 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                 .ok_or(anyhow::anyhow!("Invalid file name"))?
                 .to_string(),
             entry_type: entry_type(entry.file_type()?),
-            is_hidden: entry
-                .file_name()
-                .to_str()
-                .map(|s| s.starts_with("."))
-                .unwrap_or(false),
+            is_hidden: is_hidden(&entry),
             file_size: metadata.len(),
-            create_time: Timestamp::try_from(metadata.created()?)?.to_zoned(user_timezone.clone()),
-            access_time: Timestamp::try_from(metadata.accessed()?)?.to_zoned(user_timezone.clone()),
-            modify_time: Timestamp::try_from(metadata.modified()?)?.to_zoned(user_timezone.clone()),
+            create_time: Timestamp::try_from(metadata.created()?)
+                .map(|ctime| ctime.to_zoned(user_timezone.clone()))
+                .ok(),
+            access_time: Timestamp::try_from(metadata.accessed()?)
+                .map(|atime| atime.to_zoned(user_timezone.clone()))
+                .ok(),
+            modify_time: Timestamp::try_from(metadata.modified()?)
+                .map(|mtime| mtime.to_zoned(user_timezone.clone()))
+                .ok(),
             permissions: metadata.permissions(),
         };
-        if !is_hidden(&entry) || is_hidden(&entry) && show_hidden {
+        if !entry_data.is_hidden || entry_data.is_hidden && show_hidden {
             entries_data.push(entry_data);
         }
     }
