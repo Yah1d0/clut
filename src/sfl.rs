@@ -4,6 +4,8 @@ use std::{
     path::Path,
 };
 
+use crate::sfl::Column::{AccessTime, CreateTime, EntryType, FileName, FileSize, ModifyTime};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryType {
     File,
@@ -26,6 +28,18 @@ pub struct EntryInfo {
     pub access_time: Option<Zoned>,
     pub modify_time: Option<Zoned>,
     pub permissions: Permissions,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum Column {
+    FileName,
+    EntryType,
+    IsHidden,
+    FileSize,
+    CreateTime,
+    AccessTime,
+    ModifyTime,
+    Permissions,
 }
 
 pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
@@ -105,9 +119,7 @@ fn entry_type(file_type: FileType) -> EntryType {
     }
 }
 
-pub fn sfl_out(path: Option<&Path>, all: Option<bool>) -> () {
-    let path = path.unwrap_or(Path::new("."));
-    let all = all.unwrap_or(false);
+pub fn sfl_out(path: &Path, all: bool, columns: Vec<Column>) -> () {
     let sfl_entries = show_files(path, all);
     let entries = match sfl_entries {
         Ok(entry) => entry,
@@ -117,8 +129,36 @@ pub fn sfl_out(path: Option<&Path>, all: Option<bool>) -> () {
         }
     };
     for entry in entries {
-        let mut str = String::new();
-        str += &entry.file_name;
-        println!("{}", str);
+        println!("{}", entry.validate_columns(columns.clone()));
+    }
+}
+
+impl EntryInfo {
+    fn validate_columns(&self, columns: Vec<Column>) -> String {
+        let mut res = String::new();
+        for column in columns {
+            res += match column {
+                FileName => &self.file_name,
+                EntryType => validate_entry_type(&self.entry_type),
+                FileSize => &self.file_size,
+                CreateTime => &self.create_time,
+                AccessTime => &self.access_time,
+                ModifyTime => &self.modify_time,
+                Permissions => &self.permissions,
+            }
+        }
+    }
+}
+
+fn validate_entry_type(entry_type: &EntryType) ->&str {
+    match entry_type {
+        EntryType::File => "file",
+        EntryType::Directory => "directory",
+        EntryType::Symlink => "symlink",
+        EntryType::SymlinkDir => "symlink dir",
+        EntryType::SymlinkFile => "symlink file",
+        EntryType::Fifo => "FIFO",
+        EntryType::Socket => "Socket",
+        EntryType::Unknown => "Unknown",
     }
 }
