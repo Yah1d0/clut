@@ -104,3 +104,21 @@ fn entry_type(file_type: FileType) -> EntryType {
         _ => EntryType::Unknown,
     }
 }
+
+pub fn sfl_out(path: Option<&Path>, all: Option<bool>) -> () {
+    let path = path.unwrap_or(Path::new("."));
+    let all = all.unwrap_or(false);
+    let sfl_entries = show_files(path, all);
+    let entries = match sfl_entries {
+        Ok(entry) => entry,
+        Err(err) => {
+            eprintln!("Error: {:#}", err);
+            return;
+        }
+    };
+    for entry in entries {
+        let mut str = String::new();
+        str += &entry.file_name;
+        println!("{}", str);
+    }
+}
