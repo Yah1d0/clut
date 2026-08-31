@@ -1,10 +1,9 @@
+use clap::builder::Str;
 use jiff::{Timestamp, Zoned, tz::TimeZone};
 use std::{
     fs::{DirEntry, FileType, Permissions},
     path::Path,
 };
-
-use crate::sfl::Column::{AccessTime, CreateTime, EntryType, FileName, FileSize, ModifyTime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryType {
@@ -138,27 +137,66 @@ impl EntryInfo {
         let mut res = String::new();
         for column in columns {
             res += match column {
-                FileName => &self.file_name,
-                EntryType => validate_entry_type(&self.entry_type),
-                FileSize => &self.file_size,
-                CreateTime => &self.create_time,
-                AccessTime => &self.access_time,
-                ModifyTime => &self.modify_time,
-                Permissions => &self.permissions,
+                Column::FileName => self.file_name.to_string(),
+                Column::EntryType => Self::validate_entry_type(&self.entry_type),
+                Column::FileSize => Self::validate_file_size(self.file_size, false),
+                Column::CreateTime => {
+                    &Self::validate_datetime(self.create_time.clone(), "%Y-%m-%d %H:%M:%S")
+                }
+                Column::AccessTime => {
+                    Self::validate_datetime(self.access_time, "%Y-%m-%d %H:%M:%S")
+                }
+                Column::ModifyTime => {
+                    Self::validate_datetime(self.modify_time, "%Y-%m-%d %H:%M:%S")
+                }
+                Column::Permissions => &Self::validate_permissions(&self.permissions),
+                _ => "",
             }
         }
+        res
     }
-}
 
-fn validate_entry_type(entry_type: &EntryType) ->&str {
-    match entry_type {
-        EntryType::File => "file",
-        EntryType::Directory => "directory",
-        EntryType::Symlink => "symlink",
-        EntryType::SymlinkDir => "symlink dir",
-        EntryType::SymlinkFile => "symlink file",
-        EntryType::Fifo => "FIFO",
-        EntryType::Socket => "Socket",
-        EntryType::Unknown => "Unknown",
+    fn validate_entry_type(entry_type: &EntryType) -> String {
+        let res = match entry_type {
+            EntryType::File => "file",
+            EntryType::Directory => "directory",
+            EntryType::Symlink => "symlink",
+            EntryType::SymlinkDir => "symlink dir",
+            EntryType::SymlinkFile => "symlink file",
+            EntryType::Fifo => "FIFO",
+            EntryType::Socket => "Socket",
+            EntryType::Unknown => "Unknown",
+        };
+        res.to_string()
+    }
+
+    fn validate_file_size(size: u64, kibi: bool) -> String {
+        let mut res = size as f64;
+        let suffixes = if kibi {
+            ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"]
+        } else {
+            ["B", "KB", "MB", "GB", "TB", "PB", "EB"]
+        };
+        let divisor = if kibi { 1024.0 } else { 1000.0 };
+        let mut i = 0;
+        while res >= divisor && i < suffixes.len() {
+            res /= divisor;
+            i += 1;
+        }
+        format!("{:.2}{}", res, suffixes[i])
+    }
+
+    fn validate_datetime(datetime: Option<Zoned>, format: &str) -> String {
+        datetime
+            .map(|d| d.strftime(&format).to_string())
+            .unwrap_or_else(|| "N/A".to_string())
+    }
+
+    fn validate_permissions(perms: &Permissions) -> String {
+        if perms.readonly() {
+            "readonly".to_string()
+        } else {
+            "full".to_string()
+        }
     }
 }
