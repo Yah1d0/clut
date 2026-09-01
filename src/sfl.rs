@@ -1,4 +1,3 @@
-use clap::builder::Str;
 use jiff::{Timestamp, Zoned, tz::TimeZone};
 use std::{
     fs::{DirEntry, FileType, Permissions},
@@ -136,22 +135,24 @@ impl EntryInfo {
     fn validate_columns(&self, columns: Vec<Column>) -> String {
         let mut res = String::new();
         for column in columns {
-            res += match column {
+            let col = match column {
                 Column::FileName => self.file_name.to_string(),
                 Column::EntryType => Self::validate_entry_type(&self.entry_type),
                 Column::FileSize => Self::validate_file_size(self.file_size, false),
                 Column::CreateTime => {
-                    &Self::validate_datetime(self.create_time.clone(), "%Y-%m-%d %H:%M:%S")
+                    Self::validate_datetime(self.create_time.clone(), "%Y-%m-%d %H:%M:%S")
                 }
                 Column::AccessTime => {
-                    Self::validate_datetime(self.access_time, "%Y-%m-%d %H:%M:%S")
+                    Self::validate_datetime(self.access_time.clone(), "%Y-%m-%d %H:%M:%S")
                 }
                 Column::ModifyTime => {
-                    Self::validate_datetime(self.modify_time, "%Y-%m-%d %H:%M:%S")
+                    Self::validate_datetime(self.modify_time.clone(), "%Y-%m-%d %H:%M:%S")
                 }
-                Column::Permissions => &Self::validate_permissions(&self.permissions),
-                _ => "",
-            }
+                Column::Permissions => Self::validate_permissions(&self.permissions),
+                _ => String::from(""),
+            };
+            res.push_str(&col);
+            res += "\t";
         }
         res
     }
