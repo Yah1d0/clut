@@ -1,0 +1,92 @@
+#[cfg(windows)]
+use std::fs::FileType;
+use std::{fs::DirEntry, path::Path};
+
+use jiff::{Timestamp, tz::TimeZone};
+
+use crate::sfl::model::EntryInfo;
+#[cfg(windows)]
+use crate::sfl::model::EntryType;
+
+pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
+    let user_timezone = TimeZone::system();
+    let entries = std::fs::read_dir(path)?;
+    let mut entries_data = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let metadata = entry.metadata()?;
+        let entry_data = EntryInfo {
+            file_name: entry
+                .file_name()
+                .to_str()
+                .ok_or(anyhow::anyhow!("Invalid file name"))?
+                .to_string(),
+            entry_type: entry_type(entry.file_type()?),
+            is_hidden: is_hidden(&entry),
+            file_size: metadata.len(),
+            create_time: metadata
+                .created()
+                .ok()
+                .and_then(|ctime| Timestamp::try_from(ctime).ok())
+                .map(|ctime| ctime.to_zoned(user_timezone.clone())),
+            access_time: metadata
+                .accessed()
+                .ok()
+                .and_then(|atime| Timestamp::try_from(atime).ok())
+                .map(|atime| atime.to_zoned(user_timezone.clone())),
+            modify_time: metadata
+                .modified()
+                .ok()
+                .and_then(|mtime| Timestamp::try_from(mtime).ok())
+                .map(|mtime| mtime.to_zoned(user_timezone.clone())),
+            permissions: metadata.permissions(),
+        };
+        if !entry_data.is_hidden || entry_data.is_hidden && show_hidden {
+            entries_data.push(entry_data);
+        }
+    }
+    entries_data.sort_by(|a, b| a.file_name.cmp(&b.file_name));
+    Ok(entries_data)
+}
+
+#[cfg(unix)]
+fn entry_type(file_type: FileType) -> EntryType {
+    use std::os::unix::fs::FileTypeExt;
+    match file_type {
+        ft if ft.is_file() => EntryType::File,
+        ft if ft.is_dir() => EntryType::Directory,
+        ft if ft.is_symlink() => EntryType::Symlink,
+        ft if ft.is_fifo() => EntryType::Fifo,
+        ft if ft.is_socket() => EntryType::Socket,
+        _ => EntryType::Unknown,
+    }
+}
+
+#[cfg(windows)]
+fn entry_type(file_type: FileType) -> EntryType {
+    use std::os::windows::fs::FileTypeExt;
+    match file_type {
+        ft if ft.is_file() => EntryType::File,
+        ft if ft.is_dir() => EntryType::Directory,
+        ft if ft.is_symlink_file() => EntryType::SymlinkFile,
+        ft if ft.is_symlink_dir() => EntryType::SymlinkDir,
+        _ => EntryType::Unknown,
+    }
+}
+
+fn is_hidden(entry: &DirEntry) -> bool {
+    #[cfg(unix)]
+    {
+        entry
+            .file_name()
+            .to_str()
+            .map(|s| s.starts_with('.'))
+            .unwrap_or(false)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x00000002;
+        entry.metadata().unwrap().file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0
+    }
+}

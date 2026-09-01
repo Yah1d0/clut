@@ -1,4 +1,4 @@
-use crate::sfl::sfl_out;
+use crate::sfl::{Column, sfl_out};
 use clap::Parser;
 use std::path::PathBuf;
 
@@ -12,7 +12,7 @@ pub struct SflArgs {
     pub path: PathBuf,
     #[arg(short, long, default_value_t = false)]
     pub all: bool,
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', default_values = ["file-name", "entry-type", "file-size"])]
     pub columns: Vec<sfl::Column>,
 }
 
