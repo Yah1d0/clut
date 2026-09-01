@@ -12,3 +12,5 @@ anyhow = "1"
 owo-colors = "4"
 # Datetime tool
 jiff = "0.2" 
+# Cols aligning
+tabwriter = "1.4.1"
