@@ -1,11 +1,7 @@
-#[cfg(windows)]
 use std::fs::FileType;
 use std::{fs::DirEntry, path::Path};
-
 use jiff::{Timestamp, tz::TimeZone};
-
 use crate::sfl::model::EntryInfo;
-#[cfg(windows)]
 use crate::sfl::model::EntryType;
 
 pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
@@ -16,11 +12,13 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
         let entry = entry?;
         let metadata = entry.metadata()?;
         let entry_data = EntryInfo {
-            file_name: entry
-                .file_name()
-                .to_str()
-                .ok_or(anyhow::anyhow!("Invalid file name"))?
-                .to_string(),
+            file_name: {
+                let file_name = entry.file_name();
+                file_name
+                    .to_str()
+                    .ok_or_else(|| anyhow::anyhow!(format!("Invalid file name {:?}", file_name)))?
+                    .to_string()
+            },
             entry_type: entry_type(entry.file_type()?),
             is_hidden: is_hidden(&entry),
             file_size: metadata.len(),
@@ -65,6 +63,8 @@ fn entry_type(file_type: FileType) -> EntryType {
 #[cfg(windows)]
 fn entry_type(file_type: FileType) -> EntryType {
     use std::os::windows::fs::FileTypeExt;
+
+    use crate::sfl::model::EntryType;
     match file_type {
         ft if ft.is_file() => EntryType::File,
         ft if ft.is_dir() => EntryType::Directory,
@@ -87,6 +87,8 @@ fn is_hidden(entry: &DirEntry) -> bool {
     {
         use std::os::windows::fs::MetadataExt;
         const FILE_ATTRIBUTE_HIDDEN: u32 = 0x00000002;
-        entry.metadata().unwrap().file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0
+        entry
+            .metadata()
+            .map_or(false, |m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0)
     }
 }

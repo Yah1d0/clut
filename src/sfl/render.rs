@@ -1,19 +1,16 @@
 use std::path::Path;
-
-use owo_colors::OwoColorize;
-
-use crate::sfl::{Column, collect::show_files};
+use crate::sfl::{Column, collect::show_files, format::format_columns};
 
 pub fn sfl_out(path: &Path, all: bool, columns: Vec<Column>) -> () {
     let sfl_entries = show_files(path, all);
     let entries = match sfl_entries {
         Ok(entry) => entry,
         Err(err) => {
-            eprintln!("Error: {:#}", err.on_red());
+            eprintln!("Error: {:#}", err);
             return;
         }
     };
     for entry in entries {
-        println!("{}", entry.validate_columns(columns.clone()));
+        println!("{}", format_columns(&entry, &columns));
     }
 }

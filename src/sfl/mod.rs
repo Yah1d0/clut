@@ -1,6 +1,6 @@
-pub mod collect;
-pub mod format;
-pub mod model;
-pub mod render;
+mod collect;
+mod format;
+mod model;
+mod render;
 
-pub use crate::sfl::{model::Column, model::EntryInfo, render::sfl_out};
+pub use crate::sfl::{model::Column, render::sfl_out};

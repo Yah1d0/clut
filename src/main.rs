@@ -1,9 +1,9 @@
-use crate::sfl::{Column, sfl_out};
+mod gpr;
+mod sfl;
+
 use clap::Parser;
 use std::path::PathBuf;
 
-mod gpr;
-mod sfl;
 
 #[derive(Debug, clap::Parser)]
 #[command()]
@@ -18,5 +18,5 @@ pub struct SflArgs {
 
 fn main() {
     let args = SflArgs::parse();
-    sfl_out(&args.path, args.all, args.columns);
+    sfl::sfl_out(&args.path, args.all, args.columns);
 }
