@@ -1,8 +1,8 @@
-use crate::sfl::Column::FileSize;
 use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
 use jiff::{Timestamp, tz::TimeZone};
 use std::fs::FileType;
+use std::fs::symlink_metadata;
 use std::{fs::DirEntry, path::Path};
 
 pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
@@ -11,7 +11,13 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
     let mut entries_data = Vec::new();
     for entry in entries {
         let entry = entry?;
-        let metadata = entry.metadata()?;
+        let is_hidden = is_hidden(&entry);
+        if is_hidden && !show_hidden {
+            continue;
+        }
+        let Ok(metadata) = symlink_metadata(entry.path()) else {
+            continue;
+        };
         let mut entry_data = EntryInfo {
             file_name: {
                 let file_name = entry.file_name();
@@ -21,7 +27,7 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                     .to_string()
             },
             entry_type: entry_type(entry.file_type()?),
-            is_hidden: is_hidden(&entry),
+            is_hidden: is_hidden,
             file_size: metadata.len(),
             create_time: metadata
                 .created()
@@ -40,17 +46,12 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                 .map(|mtime| mtime.to_zoned(user_timezone.clone())),
             permissions: metadata.permissions(),
         };
-        match entry_data.entry_type {
-            EntryType::Directory => {
-                entry_data.file_size = directory_size(&path.join(&entry_data.file_name));
-            }
-            _ => (),
+        if let EntryType::Directory = entry_data.entry_type {
+            entry_data.file_size = directory_size(&path.join(&entry_data.file_name));
         }
-        if !entry_data.is_hidden || entry_data.is_hidden && show_hidden {
-            entries_data.push(entry_data);
-        }
+        entries_data.push(entry_data);
     }
-    entries_data.sort_by(|a, b| a.file_name.cmp(&b.file_name));
+    entries_data.sort_by(|a: &EntryInfo, b: &EntryInfo| a.file_name.cmp(&b.file_name));
     Ok(entries_data)
 }
 
@@ -66,7 +67,7 @@ fn directory_size(path: &Path) -> u64 {
         if file_type.is_dir() {
             size += directory_size(&entry.path());
         } else if file_type.is_file() {
-            if let Ok(meta) = entry.metadata() {
+            if let Ok(meta) = symlink_metadata(entry.path()) {
                 size += meta.len()
             }
         }

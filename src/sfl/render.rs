@@ -1,6 +1,13 @@
-use std::{cmp::max, path::Path};
-use crate::sfl::{Column, collect::show_files, format::{format_datetime, format_entry_type, format_file_size, format_permissions}, model::EntryInfo};
+use crate::sfl::{
+    Column,
+    collect::show_files,
+    format::{
+        format_col, format_datetime, format_entry_type, format_file_size, format_permissions,
+    },
+    model::EntryInfo,
+};
 use std::io::Write;
+use std::path::Path;
 use tabwriter::TabWriter;
 
 pub fn sfl_out(path: &Path, all: bool, cols: Vec<Column>) -> () {
@@ -17,7 +24,6 @@ pub fn sfl_out(path: &Path, all: bool, cols: Vec<Column>) -> () {
 
 pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
     let mut row = String::new();
-    let mut column_size = 1usize;
     for column in cols {
         let col = match column {
             Column::FileName => einf.file_name.to_string(),
@@ -29,15 +35,22 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
             Column::Permissions => format_permissions(&einf.permissions),
             Column::IsHidden => String::from(""),
         };
-        column_size = max(column_size, col.len());
         row.push_str(&col);
         row += "\t";
     }
     row
 }
 
+pub fn render_header(cols: &[Column]) -> String {
+    cols.iter()
+        .map(|c| format_col(c))
+        .collect::<Vec<_>>()
+        .join("\t")
+}
+
 pub fn format_entries(entries: &[EntryInfo], cols: &[Column]) -> String {
     let mut tw = TabWriter::new(Vec::new());
+    let _ = writeln!(&mut tw, "{}", render_header(cols));
     for e in entries {
         writeln!(&mut tw, "{}", render_row(e, cols)).unwrap();
     }
