@@ -1,8 +1,9 @@
-use std::fs::FileType;
-use std::{fs::DirEntry, path::Path};
-use jiff::{Timestamp, tz::TimeZone};
+use crate::sfl::Column::FileSize;
 use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
+use jiff::{Timestamp, tz::TimeZone};
+use std::fs::FileType;
+use std::{fs::DirEntry, path::Path};
 
 pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
     let user_timezone = TimeZone::system();
@@ -11,7 +12,7 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
     for entry in entries {
         let entry = entry?;
         let metadata = entry.metadata()?;
-        let entry_data = EntryInfo {
+        let mut entry_data = EntryInfo {
             file_name: {
                 let file_name = entry.file_name();
                 file_name
@@ -39,12 +40,28 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                 .map(|mtime| mtime.to_zoned(user_timezone.clone())),
             permissions: metadata.permissions(),
         };
+        match entry_data.entry_type {
+            EntryType::Directory => {
+                entry_data.file_size = directory_size(&path.join(&entry_data.file_name));
+            }
+            _ => (),
+        }
         if !entry_data.is_hidden || entry_data.is_hidden && show_hidden {
             entries_data.push(entry_data);
         }
     }
     entries_data.sort_by(|a, b| a.file_name.cmp(&b.file_name));
     Ok(entries_data)
+}
+
+fn directory_size(path: &Path) -> u64 {
+    let mut size = 0u64;
+    let entries = std::fs::read_dir(path).unwrap();
+    for entry in entries {
+        let metadata = entry.unwrap().metadata().unwrap();
+        size += metadata.len();
+    }
+    size
 }
 
 #[cfg(unix)]
@@ -87,8 +104,13 @@ fn is_hidden(entry: &DirEntry) -> bool {
     {
         use std::os::windows::fs::MetadataExt;
         const FILE_ATTRIBUTE_HIDDEN: u32 = 0x00000002;
-        entry
+        let hidden_by_win_attr = entry
             .metadata()
-            .map_or(false, |m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0)
+            .map_or(false, |m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0);
+        let hidden_by_filename = entry
+            .file_name()
+            .to_str()
+            .map_or(false, |f| f.starts_with('.'));
+        hidden_by_win_attr || hidden_by_filename
     }
 }
