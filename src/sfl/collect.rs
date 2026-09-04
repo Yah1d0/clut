@@ -55,16 +55,21 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
 }
 
 fn directory_size(path: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return 0;
+    };
     let mut size = 0u64;
-    let entries = std::fs::read_dir(path).unwrap();
-    for entry in entries {
-        let entry = entry.unwrap();
-        let entry_path = path.join(entry.file_name());
-        if entry.file_type().map_or(false, |e| e.is_dir()) {
-            size += directory_size(&entry_path);
+    for entry in entries.flatten() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
+            size += directory_size(&entry.path());
+        } else if file_type.is_file() {
+            if let Ok(meta) = entry.metadata() {
+                size += meta.len()
+            }
         }
-        let metadata = entry.metadata().unwrap();
-        size += metadata.len();
     }
     size
 }
