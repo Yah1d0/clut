@@ -58,7 +58,12 @@ fn directory_size(path: &Path) -> u64 {
     let mut size = 0u64;
     let entries = std::fs::read_dir(path).unwrap();
     for entry in entries {
-        let metadata = entry.unwrap().metadata().unwrap();
+        let entry = entry.unwrap();
+        let entry_path = path.join(entry.file_name());
+        if entry.file_type().map_or(false, |e| e.is_dir()) {
+            size += directory_size(&entry_path);
+        }
+        let metadata = entry.metadata().unwrap();
         size += metadata.len();
     }
     size
