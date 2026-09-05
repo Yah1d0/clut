@@ -1,5 +1,5 @@
-use std::fs::Permissions;
 use jiff::Zoned;
+use std::fs::Permissions;
 
 pub fn format_file_size(size: u64, kibi: bool) -> String {
     let mut res = size as f64;

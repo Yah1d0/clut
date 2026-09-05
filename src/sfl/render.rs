@@ -1,16 +1,15 @@
 use crate::sfl::{
     Column,
     collect::show_files,
-    format::{
-        format_datetime, format_file_size, format_permissions,
-    },
-    model::EntryInfo,
+    format::{format_datetime, format_file_size, format_permissions},
+    model::{EntryInfo, EntryType},
 };
+use owo_colors::OwoColorize;
 use std::io::Write;
 use std::path::Path;
 use tabwriter::TabWriter;
 
-pub fn sfl_out(path: &Path, all: bool, cols: &[Column]) -> () {
+pub fn sfl_out(path: &Path, all: bool, cols: &[Column]) {
     let sfl_entries = show_files(path, all);
     let entries = match sfl_entries {
         Ok(entry) => entry,
@@ -19,20 +18,37 @@ pub fn sfl_out(path: &Path, all: bool, cols: &[Column]) -> () {
             return;
         }
     };
-    println!("{}", format_entries(&entries, &cols));
+    println!("{}", format_entries(&entries, cols));
 }
 
 pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
     let mut row = String::new();
     for column in cols {
         let col = match column {
-            Column::FileName => einf.file_name.to_string(),
+            Column::FileName => {
+                let name = &einf.file_name;
+                match einf.entry_type {
+                    EntryType::File => name.white().to_string(),
+                    EntryType::Directory => name.blue().bold().to_string(),
+                    EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile => {
+                        name.cyan().to_string()
+                    }
+                    EntryType::Socket | EntryType::Fifo => name.yellow().to_string(),
+                    EntryType::Unknown => name.red().to_string(),
+                }
+            }
             Column::EntryType => einf.entry_type.to_string(),
-            Column::FileSize => format_file_size(einf.file_size, false),
-            Column::CreateTime => format_datetime(einf.create_time.clone(), "%Y-%m-%d %H:%M:%S"),
-            Column::AccessTime => format_datetime(einf.access_time.clone(), "%Y-%m-%d %H:%M:%S"),
-            Column::ModifyTime => format_datetime(einf.modify_time.clone(), "%Y-%m-%d %H:%M:%S"),
-            Column::Permissions => format_permissions(&einf.permissions),
+            Column::FileSize => format_file_size(einf.file_size, false).green().to_string(),
+            Column::CreateTime => format_datetime(einf.create_time.clone(), "%Y-%m-%d %H:%M:%S")
+                .dimmed()
+                .to_string(),
+            Column::AccessTime => format_datetime(einf.access_time.clone(), "%Y-%m-%d %H:%M:%S")
+                .dimmed()
+                .to_string(),
+            Column::ModifyTime => format_datetime(einf.modify_time.clone(), "%Y-%m-%d %H:%M:%S")
+                .dimmed()
+                .to_string(),
+            Column::Permissions => format_permissions(&einf.permissions).yellow().to_string(),
             Column::IsHidden => String::from(""),
         };
         row.push_str(&col);
@@ -43,13 +59,13 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
 
 pub fn render_header(cols: &[Column]) -> String {
     cols.iter()
-        .map(|c| c.to_string())
+        .map(|c| c.bright_black().bold().to_string())
         .collect::<Vec<_>>()
         .join("\t")
 }
 
 pub fn format_entries(entries: &[EntryInfo], cols: &[Column]) -> String {
-    let mut tw = TabWriter::new(Vec::new());
+    let mut tw = TabWriter::new(Vec::new()).ansi(true);
     let _ = writeln!(&mut tw, "{}", render_header(cols));
     for e in entries {
         writeln!(&mut tw, "{}", render_row(e, cols)).unwrap();
