@@ -18,5 +18,5 @@ pub struct SflArgs {
 
 fn main() {
     let args = SflArgs::parse();
-    sfl::sfl_out(&args.path, args.all, args.columns);
+    sfl::sfl_out(&args.path, args.all, &args.columns);
 }

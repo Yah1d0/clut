@@ -1,4 +1,4 @@
-use std::fs::Permissions;
+use std::{fmt, fs::Permissions};
 
 use jiff::Zoned;
 
@@ -12,6 +12,23 @@ pub enum EntryType {
     Fifo,
     Socket,
     Unknown,
+}
+
+impl fmt::Display for EntryType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            EntryType::File => "file",
+            EntryType::Directory => "directory",
+            EntryType::Symlink => "symlink",
+            EntryType::SymlinkDir => "symlink dir",
+            EntryType::SymlinkFile => "symlink file",
+            EntryType::Fifo => "FIFO",
+            EntryType::Socket => "Socket",
+            EntryType::Unknown => "Unknown",
+        };
+        let _ = write!(f, "{s}");
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -36,4 +53,21 @@ pub enum Column {
     AccessTime,
     ModifyTime,
     Permissions,
+}
+
+impl fmt::Display for Column {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let s = match self {
+            Column::FileName => "File name",
+            Column::EntryType => "Entry type",
+            Column::IsHidden => "",
+            Column::FileSize => "File size",
+            Column::CreateTime => "Create time",
+            Column::AccessTime => "Access time",
+            Column::ModifyTime => "Modify time",
+            Column::Permissions => "Permissions",
+        };
+        let _ = write!(f, "{s}");
+        Ok(())
+    }
 }

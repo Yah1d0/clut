@@ -21,10 +21,7 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
         let mut entry_data = EntryInfo {
             file_name: {
                 let file_name = entry.file_name();
-                file_name
-                    .to_str()
-                    .ok_or_else(|| anyhow::anyhow!(format!("Invalid file name {:?}", file_name)))?
-                    .to_string()
+                file_name.to_string_lossy().into_owned()
             },
             entry_type: entry_type(entry.file_type()?),
             is_hidden: is_hidden,
@@ -47,7 +44,7 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
             permissions: metadata.permissions(),
         };
         if let EntryType::Directory = entry_data.entry_type {
-            entry_data.file_size = directory_size(&path.join(&entry_data.file_name));
+            entry_data.file_size = directory_size(&entry.path());
         }
         entries_data.push(entry_data);
     }

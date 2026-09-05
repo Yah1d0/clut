@@ -1,20 +1,5 @@
 use std::fs::Permissions;
 use jiff::Zoned;
-use crate::sfl::{Column, model::EntryType};
-
-pub fn format_entry_type(entry_type: &EntryType) -> String {
-    let res = match entry_type {
-        EntryType::File => "file",
-        EntryType::Directory => "directory",
-        EntryType::Symlink => "symlink",
-        EntryType::SymlinkDir => "symlink dir",
-        EntryType::SymlinkFile => "symlink file",
-        EntryType::Fifo => "FIFO",
-        EntryType::Socket => "Socket",
-        EntryType::Unknown => "Unknown",
-    };
-    res.to_string()
-}
 
 pub fn format_file_size(size: u64, kibi: bool) -> String {
     let mut res = size as f64;
@@ -44,18 +29,4 @@ pub fn format_permissions(perms: &Permissions) -> String {
     } else {
         "full".to_string()
     }
-}
-
-pub fn format_col(col: &Column) -> String {
-    let res = match col {
-        Column::FileName => "File name",
-        Column::EntryType => "Entry type",
-        Column::IsHidden => "",
-        Column::FileSize => "File size",
-        Column::CreateTime => "Create time",
-        Column::AccessTime => "Access time",
-        Column::ModifyTime => "Modify time",
-        Column::Permissions => "Permissions"
-    };
-    res.to_string()
 }
