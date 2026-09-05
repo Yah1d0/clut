@@ -31,7 +31,11 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
                     EntryType::File => name.white().to_string(),
                     EntryType::Directory => name.blue().bold().to_string(),
                     EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile => {
-                        name.cyan().to_string()
+                        let target = einf.symlink_target.as_ref().unwrap().to_string_lossy().into_owned();
+                        match einf.is_broken {
+                            false => format!("{} -> {}", name.cyan(), target.cyan()),
+                            true => format!("{} -> {} [broken]", name.red(), target.red().dimmed()),
+                        }
                     }
                     EntryType::Socket | EntryType::Fifo => name.yellow().to_string(),
                     EntryType::Unknown => name.red().to_string(),

@@ -28,7 +28,21 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                     Err(_) => EntryType::Unknown,
                 }
             },
+            symlink_target: {
+                if [
+                    EntryType::Symlink,
+                    EntryType::SymlinkDir,
+                    EntryType::SymlinkFile,
+                ]
+                .contains(&entry_type(entry.file_type()?))
+                {
+                    std::fs::read_link(entry.path()).ok()
+                } else {
+                    None
+                }
+            },
             is_hidden: is_hidden,
+            is_broken: !entry.path().exists(),
             file_size: metadata.len(),
             create_time: metadata
                 .created()

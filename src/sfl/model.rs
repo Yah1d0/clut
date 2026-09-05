@@ -1,4 +1,4 @@
-use std::{fmt, fs::Permissions};
+use std::{fmt, fs::Permissions, path::PathBuf};
 
 use jiff::Zoned;
 
@@ -35,7 +35,9 @@ impl fmt::Display for EntryType {
 pub struct EntryInfo {
     pub file_name: String,
     pub entry_type: EntryType,
+    pub symlink_target: Option<PathBuf>,
     pub is_hidden: bool,
+    pub is_broken: bool,
     pub file_size: u64,
     pub create_time: Option<Zoned>,
     pub access_time: Option<Zoned>,
