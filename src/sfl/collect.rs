@@ -9,8 +9,7 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
     let user_timezone = TimeZone::system();
     let entries = std::fs::read_dir(path)?;
     let mut entries_data = Vec::new();
-    for entry in entries {
-        let entry = entry?;
+    for entry in entries.flatten() {
         let is_hidden = is_hidden(&entry);
         if is_hidden && !show_hidden {
             continue;
@@ -23,7 +22,12 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
                 let file_name = entry.file_name();
                 file_name.to_string_lossy().into_owned()
             },
-            entry_type: entry_type(entry.file_type()?),
+            entry_type: {
+                match entry.file_type() {
+                    Ok(file_type) => entry_type(file_type),
+                    Err(_) => EntryType::Unknown,
+                }
+            },
             is_hidden: is_hidden,
             file_size: metadata.len(),
             create_time: metadata
