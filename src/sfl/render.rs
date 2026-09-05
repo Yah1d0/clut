@@ -9,8 +9,8 @@ use std::io::Write;
 use std::path::Path;
 use tabwriter::TabWriter;
 
-pub fn sfl_out(path: &Path, all: bool, cols: &[Column]) {
-    let sfl_entries = show_files(path, all);
+pub fn sfl_out(path: &Path, sort_key: Option<Column>, all: bool, cols: &[Column], reverse: bool) {
+    let sfl_entries = show_files(path, sort_key, cols, all, reverse);
     let entries = match sfl_entries {
         Ok(entry) => entry,
         Err(err) => {

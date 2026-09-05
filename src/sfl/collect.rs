@@ -1,3 +1,6 @@
+use crate::sfl;
+use crate::sfl::Column;
+use crate::sfl::Column::FileName;
 use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
 use jiff::{Timestamp, tz::TimeZone};
@@ -5,7 +8,7 @@ use std::fs::FileType;
 use std::fs::symlink_metadata;
 use std::{fs::DirEntry, path::Path};
 
-pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInfo>> {
+pub fn show_files(path: &Path, sort_key: Option<Column>, cols: &[Column], show_hidden: bool, reverse: bool) -> anyhow::Result<Vec<EntryInfo>> {
     let user_timezone = TimeZone::system();
     let entries = std::fs::read_dir(path)?;
     let mut entries_data = Vec::new();
@@ -66,8 +69,25 @@ pub fn show_files(path: &Path, show_hidden: bool) -> anyhow::Result<Vec<EntryInf
         }
         entries_data.push(entry_data);
     }
-    entries_data.sort_by(|a: &EntryInfo, b: &EntryInfo| a.file_name.cmp(&b.file_name));
+    entry_sort(&mut entries_data, sort_key, cols, reverse);
     Ok(entries_data)
+}
+
+fn entry_sort(entries_data: &mut [EntryInfo], key: Option<Column>, cols: &[Column], reverse: bool) {
+    let sort_key = key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));
+    entries_data.sort_by(|a, b| match sort_key {
+        Column::FileName => a.file_name.cmp(&b.file_name),
+        Column::EntryType => a.entry_type.to_string().cmp(&b.entry_type.to_string()),
+        Column::FileSize => a.file_size.cmp(&b.file_size),
+        Column::CreateTime => a.create_time.cmp(&b.create_time),
+        Column::AccessTime => a.access_time.cmp(&b.access_time),
+        Column::ModifyTime => a.modify_time.cmp(&b.modify_time),
+        Column::Permissions => a.permissions.readonly().cmp(&b.permissions.readonly()),
+        Column::IsHidden => a.is_hidden.cmp(&b.is_hidden),
+    });
+    if reverse {
+        entries_data.reverse();
+    }
 }
 
 fn directory_size(path: &Path) -> u64 {
