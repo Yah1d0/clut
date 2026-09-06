@@ -9,8 +9,8 @@ use std::io::Write;
 use std::path::Path;
 use tabwriter::TabWriter;
 
-pub fn sfl_out(path: &Path, sort_key: Option<Column>, all: bool, cols: &[Column], reverse: bool) {
-    let sfl_entries = show_files(path, sort_key, cols, all, reverse);
+pub fn sfl_out(path: &Path, sort_key: Option<Column>, all: bool, cols: &[Column], reverse: bool, depth: usize) {
+    let sfl_entries = show_files(path, sort_key, cols, all, reverse, depth);
     let entries = match sfl_entries {
         Ok(entry) => entry,
         Err(err) => {
@@ -31,10 +31,17 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
                     EntryType::File => name.white().to_string(),
                     EntryType::Directory => name.blue().bold().to_string(),
                     EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile => {
-                        let target = einf.symlink_target.as_ref().unwrap().to_string_lossy().into_owned();
-                        match einf.is_broken {
-                            false => format!("{} -> {}", name.cyan(), target.cyan()),
-                            true => format!("{} -> {} [broken]", name.red(), target.red().dimmed()),
+                        let target = einf
+                            .symlink_target
+                            .as_ref()
+                            .map(|target| target.to_string_lossy().into_owned());
+                        match (einf.is_broken, target) {
+                            (false, Some(t)) => format!("{} -> {}", name.cyan(), t.cyan()),
+                            (true, Some(t)) => {
+                                format!("{} -> {} [broken]", name.red(), t.red().dimmed())
+                            }
+                            (false, None) => format!("{}", name.cyan()),
+                            (true, None) => format!("{} [broken/unreadable]", name.red()),
                         }
                     }
                     EntryType::Socket | EntryType::Fifo => name.yellow().to_string(),

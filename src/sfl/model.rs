@@ -2,7 +2,7 @@ use std::{fmt, fs::Permissions, path::PathBuf};
 
 use jiff::Zoned;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum EntryType {
     File,
     Directory,
@@ -26,8 +26,7 @@ impl fmt::Display for EntryType {
             EntryType::Socket => "Socket",
             EntryType::Unknown => "Unknown",
         };
-        let _ = write!(f, "{s}");
-        Ok(())
+        write!(f, "{s}")
     }
 }
 
@@ -43,6 +42,7 @@ pub struct EntryInfo {
     pub access_time: Option<Zoned>,
     pub modify_time: Option<Zoned>,
     pub permissions: Permissions,
+    pub depth: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -69,7 +69,6 @@ impl fmt::Display for Column {
             Column::ModifyTime => "Modify time",
             Column::Permissions => "Permissions",
         };
-        let _ = write!(f, "{s}");
-        Ok(())
+        write!(f, "{s}")
     }
 }

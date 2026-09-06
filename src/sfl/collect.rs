@@ -1,6 +1,4 @@
-use crate::sfl;
 use crate::sfl::Column;
-use crate::sfl::Column::FileName;
 use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
 use jiff::{Timestamp, tz::TimeZone};
@@ -8,85 +6,134 @@ use std::fs::FileType;
 use std::fs::symlink_metadata;
 use std::{fs::DirEntry, path::Path};
 
-pub fn show_files(path: &Path, sort_key: Option<Column>, cols: &[Column], show_hidden: bool, reverse: bool) -> anyhow::Result<Vec<EntryInfo>> {
+pub fn parse_entry(entry: &DirEntry, depth: usize) -> Option<EntryInfo> {
     let user_timezone = TimeZone::system();
-    let entries = std::fs::read_dir(path)?;
-    let mut entries_data = Vec::new();
+    let Ok(metadata) = symlink_metadata(entry.path()) else {
+        return None;
+    };
+    let e_type = match entry.file_type() {
+        Ok(file_type) => entry_type(file_type),
+        Err(_) => EntryType::Unknown,
+    };
+    let is_symlink = matches!(
+        e_type,
+        EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile
+    );
+    Some(EntryInfo {
+        file_name: entry.file_name().to_string_lossy().into_owned(),
+        entry_type: e_type,
+        symlink_target: if is_symlink {
+            std::fs::read_link(entry.path()).ok()
+        } else {
+            None
+        },
+        is_hidden: is_hidden(entry),
+        is_broken: is_symlink && !entry.path().exists(),
+        file_size: metadata.len(),
+        create_time: metadata
+            .created()
+            .ok()
+            .and_then(|ctime| Timestamp::try_from(ctime).ok())
+            .map(|ctime| ctime.to_zoned(user_timezone.clone())),
+        access_time: metadata
+            .accessed()
+            .ok()
+            .and_then(|atime| Timestamp::try_from(atime).ok())
+            .map(|atime| atime.to_zoned(user_timezone.clone())),
+        modify_time: metadata
+            .modified()
+            .ok()
+            .and_then(|mtime| Timestamp::try_from(mtime).ok())
+            .map(|mtime| mtime.to_zoned(user_timezone.clone())),
+        permissions: metadata.permissions(),
+        depth,
+    })
+}
+
+fn collect_dir(
+    path: &Path,
+    current_depth: usize,
+    max_depth: usize,
+    sort_key: Option<Column>,
+    cols: &[Column],
+    show_hidden: bool,
+    reverse: bool,
+    results: &mut Vec<EntryInfo>,
+) {
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return;
+    };
+    let mut current_level = Vec::new();
     for entry in entries.flatten() {
-        let is_hidden = is_hidden(&entry);
-        if is_hidden && !show_hidden {
-            continue;
+        if let Some(e_info) = parse_entry(&entry, current_depth) {
+            if !e_info.is_hidden || show_hidden {
+                current_level.push((entry, e_info));
+            }
         }
-        let Ok(metadata) = symlink_metadata(entry.path()) else {
-            continue;
-        };
-        let mut entry_data = EntryInfo {
-            file_name: {
-                let file_name = entry.file_name();
-                file_name.to_string_lossy().into_owned()
-            },
-            entry_type: {
-                match entry.file_type() {
-                    Ok(file_type) => entry_type(file_type),
-                    Err(_) => EntryType::Unknown,
-                }
-            },
-            symlink_target: {
-                if [
-                    EntryType::Symlink,
-                    EntryType::SymlinkDir,
-                    EntryType::SymlinkFile,
-                ]
-                .contains(&entry_type(entry.file_type()?))
-                {
-                    std::fs::read_link(entry.path()).ok()
-                } else {
-                    None
-                }
-            },
-            is_hidden: is_hidden,
-            is_broken: !entry.path().exists(),
-            file_size: metadata.len(),
-            create_time: metadata
-                .created()
-                .ok()
-                .and_then(|ctime| Timestamp::try_from(ctime).ok())
-                .map(|ctime| ctime.to_zoned(user_timezone.clone())),
-            access_time: metadata
-                .accessed()
-                .ok()
-                .and_then(|atime| Timestamp::try_from(atime).ok())
-                .map(|atime| atime.to_zoned(user_timezone.clone())),
-            modify_time: metadata
-                .modified()
-                .ok()
-                .and_then(|mtime| Timestamp::try_from(mtime).ok())
-                .map(|mtime| mtime.to_zoned(user_timezone.clone())),
-            permissions: metadata.permissions(),
-        };
-        if let EntryType::Directory = entry_data.entry_type {
-            entry_data.file_size = directory_size(&entry.path());
-        }
-        entries_data.push(entry_data);
     }
-    entry_sort(&mut entries_data, sort_key, cols, reverse);
+    entry_sort_level(&mut current_level, sort_key, cols, reverse);
+    for (entry, e_info) in current_level {
+        let is_dir = e_info.entry_type == EntryType::Directory;
+        results.push(e_info);
+        if is_dir && current_depth < max_depth - 1 {
+            collect_dir(
+                &entry.path(),
+                current_depth + 1,
+                max_depth,
+                sort_key,
+                cols,
+                show_hidden,
+                reverse,
+                results,
+            );
+        }
+    }
+}
+
+pub fn show_files(
+    path: &Path,
+    sort_key: Option<Column>,
+    cols: &[Column],
+    show_hidden: bool,
+    reverse: bool,
+    max_depth: usize,
+) -> anyhow::Result<Vec<EntryInfo>> {
+    let mut entries_data = Vec::new();
+    collect_dir(
+        path,
+        0, // початкова глибина
+        max_depth,
+        sort_key,
+        cols,
+        show_hidden,
+        reverse,
+        &mut entries_data,
+    );
     Ok(entries_data)
 }
 
-fn entry_sort(entries_data: &mut [EntryInfo], key: Option<Column>, cols: &[Column], reverse: bool) {
+fn entry_sort_level(
+    current_level: &mut Vec<(DirEntry, EntryInfo)>,
+    key: Option<Column>,
+    cols: &[Column],
+    reverse: bool,
+) {
     let sort_key = key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));
-    entries_data.sort_by(|a, b| match sort_key {
-        Column::FileName => a.file_name.cmp(&b.file_name),
-        Column::EntryType => a.entry_type.to_string().cmp(&b.entry_type.to_string()),
-        Column::FileSize => a.file_size.cmp(&b.file_size),
-        Column::CreateTime => a.create_time.cmp(&b.create_time),
-        Column::AccessTime => a.access_time.cmp(&b.access_time),
-        Column::ModifyTime => a.modify_time.cmp(&b.modify_time),
-        Column::Permissions => a.permissions.readonly().cmp(&b.permissions.readonly()),
-        Column::IsHidden => a.is_hidden.cmp(&b.is_hidden),
+    current_level.sort_by(|(_, a_info), (_, b_info)| match sort_key {
+        Column::FileName => a_info.file_name.cmp(&b_info.file_name),
+        Column::EntryType => a_info.entry_type.cmp(&b_info.entry_type),
+        Column::FileSize => a_info.file_size.cmp(&b_info.file_size),
+        Column::CreateTime => a_info.create_time.cmp(&b_info.create_time),
+        Column::AccessTime => a_info.access_time.cmp(&b_info.access_time),
+        Column::ModifyTime => a_info.modify_time.cmp(&b_info.modify_time),
+        Column::Permissions => a_info
+            .permissions
+            .readonly()
+            .cmp(&b_info.permissions.readonly()),
+        Column::IsHidden => a_info.is_hidden.cmp(&b_info.is_hidden),
     });
     if reverse {
-        entries_data.reverse();
+        current_level.reverse();
     }
 }
 
