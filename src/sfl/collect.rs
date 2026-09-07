@@ -1,6 +1,7 @@
 use crate::sfl::Column;
 use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
+use anyhow::Context;
 use jiff::{Timestamp, tz::TimeZone};
 use owo_colors::Rgb;
 use std::fs::FileType;
@@ -19,16 +20,27 @@ struct FileCollector<'a> {
 }
 
 impl<'a> FileCollector<'a> {
-	fn collect_dir(&mut self, path: &Path, current_depth: usize) {
-		let Ok(entries) = std::fs::read_dir(path) else {
-			return;
-		};
+	fn collect_dir(&mut self, path: &Path, current_depth: usize) -> anyhow::Result<()> {
+		let entries =
+			std::fs::read_dir(path).with_context(|| format!("unable to read directory {:?}", path))?;
 		let mut current_level = Vec::new();
-		for entry in entries.flatten() {
-			if let Some(e_info) = parse_entry(&entry, current_depth, &self.user_tz) {
-				if !e_info.is_hidden || self.show_hidden {
-					current_level.push((entry, e_info));
+		for entry in entries {
+			let entry = match entry {
+				Ok(entry) => entry,
+				Err(err) => {
+					eprintln!("Warning {err}");
+					continue;
 				}
+			};
+			let e_info = match parse_entry(&entry, current_depth, &self.user_tz) {
+				Ok(e_info) => e_info,
+				Err(err) => {
+					eprintln!("Warning {err:#}");
+					continue;
+				}
+			};
+			if !e_info.is_hidden || self.show_hidden {
+				current_level.push((entry, e_info));
 			}
 		}
 		entry_sort_level(&mut current_level, self.sort_key, self.cols, self.reverse);
@@ -45,22 +57,26 @@ impl<'a> FileCollector<'a> {
 				self.ancestors.pop();
 			}
 		}
+		Ok(())
 	}
 }
 
-pub fn parse_entry(entry: &DirEntry, depth: usize, tz: &TimeZone) -> Option<EntryInfo> {
-	let Ok(metadata) = symlink_metadata(entry.path()) else {
-		return None;
-	};
-	let e_type = match entry.file_type() {
-		Ok(file_type) => entry_type(file_type),
-		Err(_) => EntryType::Unknown,
-	};
+pub fn parse_entry(entry: &DirEntry, depth: usize, tz: &TimeZone) -> anyhow::Result<EntryInfo> {
+	let metadata = symlink_metadata(entry.path()).with_context(|| {
+		format!(
+			"Error: unable to read metadata from {:?} file",
+			entry.path()
+		)
+	})?;
+	let e_type = entry
+		.file_type()
+		.with_context(|| format!("Error: unable to determine {:?} file type", entry.path()))
+		.map(entry_type)?;
 	let is_symlink = matches!(
 		e_type,
 		EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile
 	);
-	Some(EntryInfo {
+	Ok(EntryInfo {
 		file_name: entry.file_name().to_string_lossy().into_owned(),
 		entry_type: e_type,
 		symlink_target: if is_symlink {
