@@ -4,6 +4,7 @@ use crate::sfl::{
 	format::{format_datetime, format_file_size, format_permissions},
 	model::{EntryInfo, EntryType},
 };
+use anyhow::Context;
 use owo_colors::{OwoColorize, Rgb};
 use std::io::Write;
 use std::path::Path;
@@ -25,7 +26,10 @@ pub fn sfl_out(
 			return;
 		}
 	};
-	println!("{}", format_entries(&entries, cols));
+	match format_entries(&entries, cols) {
+		Ok(s) => println!("{s}"),
+		Err(e) => eprintln!("Error: {e:#}"),
+	}
 }
 
 pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
@@ -85,14 +89,14 @@ pub fn render_header(cols: &[Column]) -> String {
 		.join("\t")
 }
 
-pub fn format_entries(entries: &[EntryInfo], cols: &[Column]) -> String {
+pub fn format_entries(entries: &[EntryInfo], cols: &[Column]) -> anyhow::Result<String> {
 	let mut tw = TabWriter::new(Vec::new()).ansi(true);
-	let _ = writeln!(&mut tw, "{}", render_header(cols));
+	writeln!(&mut tw, "{}", render_header(cols))?;
 	for e in entries {
-		writeln!(&mut tw, "{}", render_row(e, cols)).unwrap();
+		writeln!(&mut tw, "{}", render_row(e, cols))?;
 	}
-	tw.flush().unwrap();
-	String::from_utf8(tw.into_inner().unwrap()).unwrap()
+	tw.flush()?;
+	Ok(String::from_utf8(tw.into_inner()?)?)
 }
 
 pub fn depth_color(depth: usize) -> Rgb {

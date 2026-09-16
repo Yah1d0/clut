@@ -53,7 +53,7 @@ impl<'a> FileCollector<'a> {
 			self.results.push(e_info);
 			if is_dir && current_depth < self.max_depth - 1 {
 				self.ancestors.push(!is_last);
-				self.collect_dir(&entry.path(), current_depth + 1);
+				self.collect_dir(&entry.path(), current_depth + 1)?;
 				self.ancestors.pop();
 			}
 		}
@@ -127,7 +127,7 @@ pub fn show_files(
 		ancestors: Vec::new(),
 		results: Vec::new(),
 	};
-	collector.collect_dir(path, 0);
+	collector.collect_dir(path, 0)?;
 	Ok(collector.results)
 }
 
