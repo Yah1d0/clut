@@ -2,29 +2,53 @@ use std::{fmt, fs::Permissions, path::PathBuf};
 
 use jiff::Zoned;
 
+#[cfg(windows)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EntryType {
+	File,
+	Directory,
+	SymlinkDir,
+	SymlinkFile,
+	Unknown,
+}
+
+#[cfg(unix)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum EntryType {
 	File,
 	Directory,
 	Symlink,
-	SymlinkDir,
-	SymlinkFile,
 	Fifo,
 	Socket,
+	BlockDevice,
+	CharDevice,
 	Unknown,
 }
 
 impl fmt::Display for EntryType {
+	#[cfg(windows)]
+	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+		let s = match self {
+			EntryType::File => "file",
+			EntryType::Directory => "directory",
+			EntryType::SymlinkDir => "symlink dir",
+			EntryType::SymlinkFile => "symlink file",
+			EntryType::Unknown => "unknown",
+		};
+		write!(f, "{s}")
+	}
+
+	#[cfg(unix)]
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		let s = match self {
 			EntryType::File => "file",
 			EntryType::Directory => "directory",
 			EntryType::Symlink => "symlink",
-			EntryType::SymlinkDir => "symlink dir",
-			EntryType::SymlinkFile => "symlink file",
 			EntryType::Fifo => "FIFO",
-			EntryType::Socket => "Socket",
-			EntryType::Unknown => "Unknown",
+			EntryType::Socket => "socket",
+			EntryType::BlockDevice => "block device",
+			EntryType::CharDevice => "char device",
+			EntryType::Unknown => "unknown",
 		};
 		write!(f, "{s}")
 	}

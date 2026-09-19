@@ -3,7 +3,6 @@ use crate::sfl::model::EntryInfo;
 use crate::sfl::model::EntryType;
 use anyhow::Context;
 use jiff::{Timestamp, tz::TimeZone};
-use owo_colors::Rgb;
 use std::fs::FileType;
 use std::fs::symlink_metadata;
 use std::{fs::DirEntry, path::Path};
@@ -74,7 +73,7 @@ pub fn parse_entry(entry: &DirEntry, depth: usize, tz: &TimeZone) -> anyhow::Res
 		.map(entry_type)?;
 	let is_symlink = matches!(
 		e_type,
-		EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile
+		EntryType::SymlinkDir | EntryType::SymlinkFile
 	);
 	Ok(EntryInfo {
 		file_name: entry.file_name().to_string_lossy().into_owned(),
@@ -185,6 +184,8 @@ fn entry_type(file_type: FileType) -> EntryType {
 		ft if ft.is_symlink() => EntryType::Symlink,
 		ft if ft.is_fifo() => EntryType::Fifo,
 		ft if ft.is_socket() => EntryType::Socket,
+		ft if ft.is_block_device() => EntryType::BlockDevice,
+		ft if ft.is_char_device() => EntryType::CharDevice,
 		_ => EntryType::Unknown,
 	}
 }

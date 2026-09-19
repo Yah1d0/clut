@@ -4,7 +4,6 @@ use crate::sfl::{
 	format::{format_datetime, format_file_size, format_permissions},
 	model::{EntryInfo, EntryType},
 };
-use anyhow::Context;
 use owo_colors::{OwoColorize, Rgb};
 use std::io::Write;
 use std::path::Path;
@@ -41,7 +40,7 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
 				let colored_name = match einf.entry_type {
 					EntryType::File => name.white().to_string(),
 					EntryType::Directory => name.blue().bold().to_string(),
-					EntryType::Symlink | EntryType::SymlinkDir | EntryType::SymlinkFile => {
+					EntryType::SymlinkDir | EntryType::SymlinkFile => {
 						let target = einf
 							.symlink_target
 							.as_ref()
@@ -55,7 +54,6 @@ pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {
 							(true, None) => format!("{} [broken/unreadable]", name.red()),
 						}
 					}
-					EntryType::Socket | EntryType::Fifo => name.yellow().to_string(),
 					EntryType::Unknown => name.red().to_string(),
 				};
 				let prefix = build_tree_of_prefixes(einf);
