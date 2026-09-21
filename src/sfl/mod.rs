@@ -1,8 +1,9 @@
 mod collect;
 mod format;
+mod fs;
 mod model;
-mod render;
 mod platform;
+mod render;
 
 pub use crate::sfl::{model::Column, render::sfl_out};
 

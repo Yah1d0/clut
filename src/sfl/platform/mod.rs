@@ -1,4 +1,5 @@
 mod traits;
+pub use traits::{PlatformTypeExt, PlatformExt};
 
 #[cfg(unix)]
 mod unix;

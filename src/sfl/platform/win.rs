@@ -1,7 +1,10 @@
+use crate::sfl::model::EntryType;
 use crate::sfl::platform::traits::{PlatformExt, PlatformTypeExt};
 use clap::ValueEnum;
 use owo_colors::OwoColorize;
 use std::cmp::Ordering;
+use std::fs::{DirEntry, Metadata};
+use std::os::windows::fs::{FileTypeExt, MetadataExt};
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -72,6 +75,34 @@ impl PlatformExt for PlatformData {
 		match col {
 			PlatformColumn::FileAttributes => self.attributes.cmp(&other.attributes),
 		}
+	}
+
+	fn extract(entry: &DirEntry, metadata: &Metadata) -> (EntryType, PlatformData, bool) {
+		const FILE_ATTRIBUTE_HIDDEN: u32 = 0x00000002;
+		const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x00000400;
+		let file_type = metadata.file_type();
+		let attrs = metadata.file_attributes();
+		let entry_type = match file_type {
+			ft if ft.is_file() => EntryType::File,
+			ft if ft.is_dir() => EntryType::Directory,
+			ft if ft.is_symlink_file() => EntryType::Platform(PlatformType::SymlinkFile),
+			ft if ft.is_symlink_dir() => EntryType::Platform(PlatformType::SymlinkDir),
+			ft if ft.is_dir() && (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0 => {
+				EntryType::Platform(PlatformType::Junction)
+			}
+			_ => EntryType::Unknown,
+		};
+		let is_hidden_attr = (attrs & FILE_ATTRIBUTE_HIDDEN) != 0;
+		let is_hidden_name = entry
+			.file_name()
+			.to_str()
+			.map(|s| s.starts_with('.'))
+			.unwrap_or(false);
+		(
+			entry_type,
+			PlatformData { attributes: attrs },
+			is_hidden_attr || is_hidden_name,
+		)
 	}
 }
 

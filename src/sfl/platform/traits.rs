@@ -1,9 +1,10 @@
-use std::cmp::Ordering;
-use crate::sfl::platform::PlatformColumn;
+use std::{cmp::Ordering, fs::{DirEntry, Metadata}};
+use crate::sfl::{model::EntryType, platform::{PlatformColumn, PlatformData}};
 
 pub trait PlatformExt {
 	fn render_cell(&self, col: &PlatformColumn) -> String;
 	fn compare_cell(&self, other: &Self, col: &PlatformColumn) -> Ordering;
+	fn extract(entry: &DirEntry, metadata: &Metadata) -> (EntryType, PlatformData, bool);
 }
 
 pub trait PlatformTypeExt {

@@ -1,8 +1,11 @@
+use crate::sfl::model::EntryType;
 use crate::sfl::platform::traits::{PlatformExt, PlatformTypeExt};
 use clap::ValueEnum;
 use owo_colors::OwoColorize;
 use std::cmp::Ordering;
 use std::fmt;
+use std::fs::{DirEntry, Metadata};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, clap::ValueEnum)]
@@ -124,6 +127,37 @@ impl PlatformExt for PlatformData {
 			PlatformColumn::BlockSize => self.block_size.cmp(&other.block_size),
 			PlatformColumn::Inode => self.inode.cmp(&other.inode),
 		}
+	}
+
+	fn extract(entry: &DirEntry, metadata: &Metadata) -> (EntryType, PlatformData, bool) {
+		let file_type = metadata.file_type();
+		let entry_type = match file_type {
+			ft if ft.is_file() => EntryType::File,
+			ft if ft.is_dir() => EntryType::Directory,
+			ft if ft.is_symlink() => EntryType::Symlink,
+			ft if ft.is_fifo() => EntryType::Platform(PlatformType::Fifo),
+			ft if ft.is_socket() => EntryType::Platform(PlatformType::Socket),
+			ft if ft.is_block_device() => EntryType::Platform(PlatformType::BlockDevice),
+			ft if ft.is_char_device() => EntryType::Platform(PlatformType::CharDevice),
+			_ => EntryType::Unknown,
+		};
+		let platform_data = PlatformData {
+			permissions: metadata.permissions().mode(),
+			user_id: metadata.uid(),
+			group_id: metadata.gid(),
+			device: metadata.dev(),
+			device_type: metadata.rdev(),
+			links_count: metadata.nlink(),
+			blocks: metadata.blocks(),
+			block_size: metadata.blksize(),
+			inode: metadata.ino(),
+		};
+		let is_hidden = entry
+			.file_name()
+			.to_str()
+			.map(|s| s.starts_with('.'))
+			.unwrap_or(false);
+		(entry_type, platform_data, is_hidden)
 	}
 }
 
