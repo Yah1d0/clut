@@ -1,5 +1,5 @@
 use std::cmp::Ordering;
-use crate::sfl::platform::{PlatformColumn, PlatformType};
+use crate::sfl::platform::PlatformColumn;
 
 pub trait PlatformExt {
 	fn render_cell(&self, col: &PlatformColumn) -> String;

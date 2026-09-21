@@ -2,7 +2,6 @@ use crate::sfl::platform::traits::{PlatformExt, PlatformTypeExt};
 use clap::ValueEnum;
 use owo_colors::OwoColorize;
 use std::cmp::Ordering;
-use std::fmt;
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

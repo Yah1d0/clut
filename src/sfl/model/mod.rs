@@ -1,2 +1,7 @@
+mod column;
 mod entry;
-pub use entry::{EntryInfo, EntryType};
+mod types;
+
+pub use column::Column;
+pub use entry::EntryInfo;
+pub use types::EntryType;
