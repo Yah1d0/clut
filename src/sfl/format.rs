@@ -14,7 +14,11 @@ pub fn format_file_size(size: u64, kibi: bool) -> String {
 		res /= divisor;
 		i += 1;
 	}
-	format!("{:.2}{}", res, suffixes[i])
+	if kibi {
+		format!("{:.2}{}", res, suffixes[i])
+	} else {
+		format!("{:.0}{}", res, suffixes[i])
+	}
 }
 
 pub fn format_datetime(datetime: Option<Zoned>, format: &str) -> String {
