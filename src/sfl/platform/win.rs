@@ -21,6 +21,13 @@ impl PlatformTypeExt for PlatformType {
 	fn is_symlink(&self) -> bool {
 		true
 	}
+
+	fn colorize(&self, name: &str) -> String {
+		match self {
+			PlatformType::Junction => name.magenta().bold().to_string(),
+			PlatformType::SymlinkDir | PlatformType::SymlinkFile => name.cyan().to_string(),
+		}
+	}
 }
 
 impl std::fmt::Display for PlatformType {

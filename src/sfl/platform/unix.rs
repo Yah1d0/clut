@@ -8,7 +8,7 @@ use std::fs::{DirEntry, Metadata};
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::str::FromStr;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, clap::ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
 pub enum PlatformType {
 	Symlink,
 	Fifo,
@@ -22,18 +22,26 @@ impl PlatformTypeExt for PlatformType {
 		false
 	}
 	fn is_symlink(&self) -> bool {
-		&self == PlatformType::Symlink
+		*self == PlatformType::Symlink
+	}
+	fn colorize(&self, name: &str) -> String {
+		match self {
+			PlatformType::Symlink => name.cyan().to_string(),
+			PlatformType::Fifo => name.yellow().to_string(),
+			PlatformType::Socket => name.magenta().bold().to_string(),
+			PlatformType::BlockDevice | PlatformType::CharDevice => name.yellow().bold().to_string(),
+		}
 	}
 }
 
-impl fmt::Display for EntryType {
+impl fmt::Display for PlatformType {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		let s = match self {
-			EntryType::Symlink => "symlink",
-			EntryType::Fifo => "FIFO",
-			EntryType::Socket => "socket",
-			EntryType::BlockDevice => "block device",
-			EntryType::CharDevice => "char device",
+			PlatformType::Symlink => "symlink",
+			PlatformType::Fifo => "FIFO",
+			PlatformType::Socket => "socket",
+			PlatformType::BlockDevice => "block device",
+			PlatformType::CharDevice => "char device",
 		};
 		write!(f, "{s}")
 	}
@@ -52,18 +60,18 @@ pub enum PlatformColumn {
 	Inode,
 }
 
-impl fmt::Display for Column {
+impl fmt::Display for PlatformColumn {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		let s = match self {
-			Column::Permissions => "Permissions",
-			Column::UserID => "User id",
-			Column::GroupID => "Group id",
-			Column::DeviceID => "Device id",
-			Column::DeviceType => "Device type",
-			Column::LinksCount => "Links count",
-			Column::Blocks => "Blocks",
-			Column::BlockSize => "Block size",
-			Column::Inode => "Inode",
+			PlatformColumn::Permissions => "Permissions",
+			PlatformColumn::UserID => "User id",
+			PlatformColumn::GroupID => "Group id",
+			PlatformColumn::DeviceID => "Device id",
+			PlatformColumn::DeviceType => "Device type",
+			PlatformColumn::LinksCount => "Links count",
+			PlatformColumn::Blocks => "Blocks",
+			PlatformColumn::BlockSize => "Block size",
+			PlatformColumn::Inode => "Inode",
 		};
 		write!(f, "{s}")
 	}
@@ -134,7 +142,7 @@ impl PlatformExt for PlatformData {
 		let entry_type = match file_type {
 			ft if ft.is_file() => EntryType::File,
 			ft if ft.is_dir() => EntryType::Directory,
-			ft if ft.is_symlink() => EntryType::Symlink,
+			ft if ft.is_symlink() => EntryType::Platform(PlatformType::Symlink),
 			ft if ft.is_fifo() => EntryType::Platform(PlatformType::Fifo),
 			ft if ft.is_socket() => EntryType::Platform(PlatformType::Socket),
 			ft if ft.is_block_device() => EntryType::Platform(PlatformType::BlockDevice),
@@ -165,9 +173,9 @@ fn format_mode(mode: u32) -> String {
 	let rwx = |shift: u32| {
 		format!(
 			"{}{}{}",
-			if (mode >> shift) & 4 != 0 {'r'} else {'-'}
-			if (mode >> shift) & 2 != 0 {'w'} else {'-'}
-			if (mode >> shift) & 1 != 0 {'x'} else {'-'}
+			if (mode >> shift) & 4 != 0 { 'r' } else { '-' },
+			if (mode >> shift) & 2 != 0 { 'w' } else { '-' },
+			if (mode >> shift) & 1 != 0 { 'x' } else { '-' }
 		)
 	};
 	format!("{}{}{}", rwx(6), rwx(3), rwx(0))

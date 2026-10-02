@@ -18,16 +18,15 @@ pub enum Column {
 
 impl fmt::Display for Column {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		let s = match self {
-			Column::FileName => "File name",
-			Column::EntryType => "Entry type",
-			Column::FileSize => "File size",
-			Column::CreateTime => "Create time",
-			Column::AccessTime => "Access time",
-			Column::ModifyTime => "Modify time",
-			Column::Platform(p) => p.to,
-		};
-		write!(f, "{s}")
+		match self {
+			Column::FileName => write!(f, "File name"),
+			Column::EntryType => write!(f, "Entry type"),
+			Column::FileSize => write!(f, "File size"),
+			Column::CreateTime => write!(f, "Create time"),
+			Column::AccessTime => write!(f, "Access time"),
+			Column::ModifyTime => write!(f, "Modify time"),
+			Column::Platform(p) => write!(f, "{p}"),
+		}
 	}
 }
 

@@ -19,7 +19,7 @@ impl EntryType {
 	}
 
 	pub fn is_symlink(&self) -> bool {
-		false
+		matches!(self, EntryType::Platform(p) if p.is_symlink())
 	}
 }
 
