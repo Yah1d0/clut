@@ -1,6 +1,7 @@
 mod branch;
 mod columns;
 
+use anyhow::Ok;
 use owo_colors::OwoColorize;
 use std::io::Write;
 use std::path::Path;
@@ -19,23 +20,14 @@ pub fn sfl_out(
 	cols: &[Column],
 	reverse: bool,
 	depth: usize,
-) {
+) -> anyhow::Result<()> {
 	let filter = EntryFilter::new(all);
 	let key = sort_key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));
 	let sorter = EntryOrdering::new(key, reverse, true);
-
-	let entries = match collect_tree(path, depth, filter, sorter) {
-		Ok(e) => e,
-		Err(err) => {
-			eprintln!("Error: {err:#}");
-			return;
-		}
-	};
-
-	match format_entries(&entries, cols) {
-		Ok(s) => print!("{s}"),
-		Err(e) => eprintln!("Error formatting entries: {e:#}"),
-	}
+	let entries = collect_tree(path, depth, filter, sorter)?;
+	let s = format_entries(&entries, cols)?;
+	print!("{s}");
+	Ok(())
 }
 
 pub fn render_row(einf: &EntryInfo, cols: &[Column]) -> String {

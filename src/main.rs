@@ -17,7 +17,7 @@ enum Commands {
 
 fn main() {
 	let cli = Cli::parse();
-	match cli.command {
+	let result = match cli.command {
 		Commands::Sfl(args) => {
 			let max_depth = match (args.depth, args.recursive) {
 				(Some(d), _) => d,
@@ -31,7 +31,12 @@ fn main() {
 				&args.columns,
 				args.reverse,
 				max_depth,
-			);
+			)
 		}
+	};
+
+	if let Err(err) = result {
+		eprintln!("Error: {err:#}");
+		std::process::exit(1);
 	}
 }
