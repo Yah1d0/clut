@@ -1,3 +1,11 @@
 {
-  "cSpell.words": ["clut", "kibi", "strftime", "tabwriter"]
+  "cSpell.words": [
+    "blksize",
+    "clut",
+    "kibi",
+    "nlink",
+    "rdev",
+    "strftime",
+    "tabwriter"
+  ]
 }

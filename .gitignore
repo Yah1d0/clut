@@ -26,3 +26,4 @@ rustc-ice-*.txt
 *.txt
 sym*
 repomix-output.xml
+*.exe
