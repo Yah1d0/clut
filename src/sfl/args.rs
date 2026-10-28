@@ -18,4 +18,8 @@ pub struct SflArgs {
 	pub recursive: bool,
 	#[arg(short, long)]
 	pub depth: Option<usize>,
+	#[arg(short, long)]
+	pub filter: Option<String>,
+	#[arg(short = 'F', long = "inverted_filter", default_value_t = false)]
+	pub inverted_filter: bool,
 }

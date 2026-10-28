@@ -21,6 +21,8 @@ pub fn sfl_out(
 	reverse: bool,
 	depth: usize,
 ) -> anyhow::Result<()> {
+	// Future filter logic kept here for later expansion:
+	// let filter = EntryFilter::new(all);
 	let filter = EntryFilter::new(all);
 	let key = sort_key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));
 	let sorter = EntryOrdering::new(key, reverse, true);
