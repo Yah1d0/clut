@@ -50,7 +50,7 @@ impl EntryFilter {
 				}
 			},
 			None => {
-				return false;
+				return true;
 			}
 		}
 	}
