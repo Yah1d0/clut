@@ -13,15 +13,15 @@ pub fn format_file_size(size: u64, kibi: bool) -> String {
 	};
 	let divisor = if kibi { 1024.0 } else { 1000.0 };
 	let mut i = 0;
-	while res >= divisor && i < suffixes.len() - 1 {
+	while ((res * 100.0).round() / 100.0) >= divisor && i < suffixes.len() - 1 {
 		res /= divisor;
 		i += 1;
 	}
-	if kibi {
-		format!("{:.2}{}", res, suffixes[i])
-	} else {
-		format!("{:.0}{}", res, suffixes[i])
-	}
+	format!("{:.2}", res)
+		.trim_end_matches('0')
+		.trim_end_matches('.')
+		.to_string()
+		+ suffixes[i]
 }
 
 pub fn format_datetime(datetime: Option<Zoned>, format: &str) -> String {
@@ -67,4 +67,65 @@ pub fn render_cell(einf: &EntryInfo, col: &Column) -> String {
 			.to_string(),
 		Column::Platform(p_col) => einf.platform.render_cell(p_col),
 	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn format_size_zero() {
+		assert_eq!(format_file_size(0, false), "0B");
+	}
+
+	#[test]
+	fn format_size_b() {
+		assert_eq!(format_file_size(17, false), "17B");
+		assert_eq!(format_file_size(926, true), "926B");
+	}
+
+	#[test]
+	fn format_size_kb() {
+		assert_eq!(format_file_size(1000, false), "1KB");
+		assert_eq!(format_file_size(3260, false), "3.26KB");
+	}
+
+	#[test]
+	fn format_size_kibi() {
+		assert_eq!(format_file_size(1024, true), "1KiB");
+		assert_eq!(format_file_size(3600, true), "3.52KiB");
+	}
+
+	#[test]
+	fn format_size_byte_boundary() {
+		assert_eq!(format_file_size(999, false), "999B");
+		assert_eq!(format_file_size(1023, true), "1023B");
+	}
+
+	#[test]
+	fn format_size_si_vs_kibi_at_1024() {
+		assert_eq!(format_file_size(1024, false), "1.02KB");
+		assert_eq!(format_file_size(1024, true), "1KiB");
+	}
+
+	#[test]
+	fn format_size_mega() {
+		assert_eq!(format_file_size(1_000_000, false), "1MB");
+		assert_eq!(format_file_size(1_048_576, true), "1MiB");
+	}
+
+	#[test]
+	fn format_size_max_u64() {
+		assert_eq!(format_file_size(u64::MAX, false), "18.45EB");
+	}
+
+	#[test]
+	fn format_size_rounds_to_ugly_kb() {
+		assert_eq!(format_file_size(999_999, false), "1MB");
+	}
+
+	#[test]
+	fn format_file_size_round_up() {
+		assert_eq!(format_file_size(999999, false), "1MB")
+	}	
 }
