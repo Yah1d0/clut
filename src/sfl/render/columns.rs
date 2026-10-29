@@ -127,5 +127,10 @@ mod tests {
 	#[test]
 	fn format_file_size_round_up() {
 		assert_eq!(format_file_size(999999, false), "1MB")
-	}	
+	}
+
+	#[test]
+	fn format_datetime_none() {
+		assert_eq!(format_datetime(None, "%Y"), "N/A");
+	}
 }

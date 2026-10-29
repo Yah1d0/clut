@@ -8,7 +8,7 @@ use std::path::Path;
 use tabwriter::TabWriter;
 
 use crate::sfl::model::{Column, EntryInfo};
-use crate::sfl::process::{EntryFilter, EntryOrdering};
+use crate::sfl::process::{EntryFilter, EntryOrdering, parse_patterns};
 use crate::sfl::tree::collect_tree;
 use branch::build_tree_of_prefixes;
 use columns::render_cell;
@@ -20,10 +20,10 @@ pub fn sfl_out(
 	cols: &[Column],
 	reverse: bool,
 	depth: usize,
+	filter: Option<String>,
+	inverted_filter: bool,
 ) -> anyhow::Result<()> {
-	// Future filter logic kept here for later expansion:
-	// let filter = EntryFilter::new(all);
-	let filter = EntryFilter::new(all);
+	let filter = EntryFilter::new(all, filter.map(|p| parse_patterns(&p)).transpose()?);
 	let key = sort_key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));
 	let sorter = EntryOrdering::new(key, reverse, true);
 	let entries = collect_tree(path, depth, filter, sorter)?;

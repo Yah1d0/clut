@@ -1,24 +1,24 @@
+use anyhow::{Ok, anyhow};
+
 use crate::sfl::model::{EntryInfo, EntryType};
-use jiff::Timestamp;
-use regex::Regex;
+// use jiff::Timestamp;
 
 pub struct EntryFilter {
 	pub show_hidden: bool,
-	// pub pattern: Option<Vec<FilterPattern>>,
-	// pub inverted: bool,
+	pub pattern: Option<FilterPattern>,
 }
 
-// pub enum FilterPattern {
-// 	Name(String),
-// 	Extension(String),
-// 	FileType(EntryType),
-// 	Size(CmpOp, u64),
-// 	Ctime(CmpOp, Timestamp),
-// 	Atime(CmpOp, Timestamp),
-// 	Mtime(CmpOp, Timestamp),
-// 	Depth(CmpOp, usize),
-// 	Count(CmpOp, usize),
-// }
+pub enum FilterPattern {
+	// 	Name(String),
+	// 	Extension(String),
+	FileType(EntryType),
+	// 	Size(CmpOp, u64),
+	// 	Ctime(CmpOp, Timestamp),
+	// 	Atime(CmpOp, Timestamp),
+	// 	Mtime(CmpOp, Timestamp),
+	// 	Depth(CmpOp, usize),
+	// 	Count(CmpOp, usize),
+}
 
 // pub enum CmpOp {
 // 	Lt,
@@ -29,15 +29,30 @@ pub struct EntryFilter {
 // }
 
 impl EntryFilter {
-	pub fn new(show_hidden: bool) -> Self {
-		Self { show_hidden }
+	pub fn new(show_hidden: bool, pattern: Option<FilterPattern>) -> Self {
+		Self {
+			show_hidden,
+			pattern,
+		}
 	}
 
 	pub fn keep(&self, entry: &EntryInfo) -> bool {
 		if entry.is_hidden && !self.show_hidden {
 			return false;
 		}
-		true
+		match &self.pattern {
+			Some(p) => match p {
+				FilterPattern::FileType(t) if t == &entry.entry_type => {
+					return true;
+				}
+				_ => {
+					return false;
+				}
+			},
+			None => {
+				return false;
+			}
+		}
 	}
 
 	pub fn need_recurse(&self, entry: &EntryInfo) -> bool {
@@ -51,15 +66,17 @@ impl EntryFilter {
 		}
 		true
 	}
+}
 
-	// fn parse_patterns(s: &str) -> anyhow::Result<Vec<FilterPattern>> {
-	// 	let multiple_patterns = s.starts_with("[");
-	// 	if (multiple_patterns) {
-	// 		let res = Vec::new();
-	// 		let patterns = s.split(",").collect::<Vec<_>>();
-	// 	}
-  //   match s {
-  //     s if Regex::new(r"^(?:n:|name:)").unwrap().is_match(s) => 
-  //   }
-	// }
+pub fn parse_patterns(s: &str) -> anyhow::Result<FilterPattern> {
+	if let Some(entry_type) = s.strip_prefix("type:") {
+		return match entry_type {
+			t if matches!(t, "f" | "file") => Ok(FilterPattern::FileType(EntryType::File)),
+			t if matches!(t, "d" | "dir" | "directory") => {
+				Ok(FilterPattern::FileType(EntryType::Directory))
+			}
+			_ => Ok(FilterPattern::FileType(EntryType::Unknown)),
+		};
+	}
+	Err(anyhow!("Not implemented"))
 }

@@ -14,5 +14,3 @@ owo-colors = "4"
 jiff = "0.2" 
 # Cols aligning
 tabwriter = "1.4.1"
-# regular expressions
-regex = "1.13.1"

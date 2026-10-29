@@ -31,6 +31,8 @@ fn main() {
 				&args.columns,
 				args.reverse,
 				max_depth,
+				args.filter,
+				args.inverted_filter
 			)
 		}
 	};
