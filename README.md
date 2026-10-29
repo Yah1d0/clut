@@ -169,4 +169,4 @@ compile time with `#[cfg(unix)]` / `#[cfg(windows)]`.
 
 ## License
 
-MIT
+Apache-2.0
