@@ -11,4 +11,5 @@ pub trait PlatformTypeExt {
 	fn is_dir(&self) -> bool;
 	fn is_symlink(&self) -> bool;
 	fn colorize(&self, name: &str) -> String;
+	fn from_str(name: &str) -> anyhow::Result<Self> where Self: Sized;
 }

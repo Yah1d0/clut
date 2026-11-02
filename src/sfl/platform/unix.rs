@@ -32,6 +32,17 @@ impl PlatformTypeExt for PlatformType {
 			PlatformType::BlockDevice | PlatformType::CharDevice => name.yellow().bold().to_string(),
 		}
 	}
+	
+	fn from_str(name: &str) -> anyhow::Result<Self> {
+		match name {
+			t if matches!(t, "symlink" | "sym") => Ok(PlatformType::Symlink),
+			t if matches!(t, "fifo") => Ok(PlatformType::Fifo),
+			t if matches!(t, "socket") => Ok(PlatformType::Socket),
+			t if matches!(t, "block-device" | "block") => Ok(PlatformType::BlockDevice),
+			t if matches!(t, "char-device" | "char") => Ok(PlatformType::CharDevice),
+			_ => Err(anyhow!("Error: Unknown unix specific type."))
+		}
+	}
 }
 
 impl fmt::Display for PlatformType {

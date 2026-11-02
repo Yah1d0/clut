@@ -1,5 +1,6 @@
 use crate::sfl::model::EntryType;
 use crate::sfl::platform::traits::{PlatformExt, PlatformTypeExt};
+use anyhow::anyhow;
 use clap::ValueEnum;
 use owo_colors::OwoColorize;
 use std::cmp::Ordering;
@@ -26,6 +27,15 @@ impl PlatformTypeExt for PlatformType {
 		match self {
 			PlatformType::Junction => name.magenta().bold().to_string(),
 			PlatformType::SymlinkDir | PlatformType::SymlinkFile => name.cyan().to_string(),
+		}
+	}
+
+	fn from_str(name: &str) -> anyhow::Result<Self> {
+		match name {
+			t if matches!(t, "symlink-file" | "sym-file" | "sfile") => Ok(PlatformType::SymlinkFile),
+			t if matches!(t, "symlink-dir" | "sym_dir" | "sdir") => Ok(PlatformType::SymlinkDir),
+			t if matches!(t, "Junction" | "junc") => Ok(PlatformType::Junction),
+			_ => Err(anyhow!("Error: Unknown windows specific type."))
 		}
 	}
 }

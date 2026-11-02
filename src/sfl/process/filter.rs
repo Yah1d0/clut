@@ -1,6 +1,6 @@
 use anyhow::{anyhow};
 
-use crate::sfl::model::{EntryInfo, EntryType};
+use crate::sfl::{model::{EntryInfo, EntryType::{self, Platform}}, platform::{PlatformType, PlatformTypeExt}};
 // use jiff::Timestamp;
 
 pub struct EntryFilter {
@@ -75,7 +75,7 @@ pub fn parse_patterns(s: &str) -> anyhow::Result<FilterPattern> {
 			t if matches!(t, "d" | "dir" | "directory") => {
 				Ok(FilterPattern::FileType(EntryType::Directory))
 			}
-			_ => Err(anyhow!("ERROR: Unknown type in filter type pattern")),
+			other_t => Ok(FilterPattern::FileType(Platform(PlatformType::from_str(other_t)?)))
 		};
 	}
 	Err(anyhow!("Not implemented"))
