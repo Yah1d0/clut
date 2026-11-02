@@ -1,4 +1,4 @@
-use anyhow::{Ok, anyhow};
+use anyhow::{anyhow};
 
 use crate::sfl::model::{EntryInfo, EntryType};
 // use jiff::Timestamp;
@@ -57,7 +57,7 @@ impl EntryFilter {
 
 	pub fn need_recurse(&self, entry: &EntryInfo) -> bool {
 		let banned = [".git", ".vscode"]; // TODO: Normal ban-list logic
-		if !entry.is_dir() || !&self.keep(&entry) {
+		if !entry.is_dir() || (entry.is_hidden && !self.show_hidden) {
 			return false;
 		}
 		let name: String = entry.file_name.to_string_lossy().into();
@@ -75,7 +75,7 @@ pub fn parse_patterns(s: &str) -> anyhow::Result<FilterPattern> {
 			t if matches!(t, "d" | "dir" | "directory") => {
 				Ok(FilterPattern::FileType(EntryType::Directory))
 			}
-			_ => Ok(FilterPattern::FileType(EntryType::Unknown)),
+			_ => Err(anyhow!("ERROR: Unknown type in filter type pattern")),
 		};
 	}
 	Err(anyhow!("Not implemented"))

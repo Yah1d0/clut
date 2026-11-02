@@ -120,11 +120,6 @@ mod tests {
 	}
 
 	#[test]
-	fn format_size_rounds_to_ugly_kb() {
-		assert_eq!(format_file_size(999_999, false), "1MB");
-	}
-
-	#[test]
 	fn format_file_size_round_up() {
 		assert_eq!(format_file_size(999999, false), "1MB")
 	}

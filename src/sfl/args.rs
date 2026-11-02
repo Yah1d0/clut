@@ -20,6 +20,6 @@ pub struct SflArgs {
 	pub depth: Option<usize>,
 	#[arg(short, long)]
 	pub filter: Option<String>,
-	#[arg(short = 'F', long = "inverted_filter", default_value_t = false)]
-	pub inverted_filter: bool,
+	#[arg(short = 'F', long = "invert", default_value_t = false)]
+	pub invert: bool,
 }

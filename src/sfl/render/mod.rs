@@ -1,7 +1,6 @@
 mod branch;
 mod columns;
 
-use anyhow::Ok;
 use owo_colors::OwoColorize;
 use std::io::Write;
 use std::path::Path;
@@ -21,7 +20,7 @@ pub fn sfl_out(
 	reverse: bool,
 	depth: usize,
 	filter: Option<String>,
-	inverted_filter: bool,
+	invert: bool,
 ) -> anyhow::Result<()> {
 	let filter = EntryFilter::new(all, filter.map(|p| parse_patterns(&p)).transpose()?);
 	let key = sort_key.unwrap_or_else(|| cols.first().copied().unwrap_or(Column::FileName));

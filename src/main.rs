@@ -32,7 +32,7 @@ fn main() {
 				args.reverse,
 				max_depth,
 				args.filter,
-				args.inverted_filter
+				args.invert
 			)
 		}
 	};
