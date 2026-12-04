@@ -8,6 +8,10 @@ A Rust CLI toolkit for inspecting the file system. Currently ships one command:
 > only `type:` is implemented. `gpr` (find/grep/head/tail) exists as a module
 > but is not wired to the CLI yet.
 
+> [!WARNING]
+> Work on this repository is ongoing
+> please note that there are still many issues to be resolved and information needed for debugging.
+
 ---
 
 ## Why
